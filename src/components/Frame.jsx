@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Screen from './Screen'
 import Button from './Button'
 
@@ -22,9 +22,7 @@ const Frame = () => {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
 
-  const handleClick = (event) => {
-    const value = event.target.value
-    
+  const handleInput = useCallback((value) => {
     switch (value) {
       case '=':
         setAnswer(evaluateExpression(question))
@@ -37,7 +35,37 @@ const Frame = () => {
         setQuestion(prev => prev + value)
         break
     }
+  }, [question])
+
+  const handleClick = (event) => {
+    handleInput(event.target.value)
   }
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      const keyMap = {
+        Enter: '=',
+        Escape: 'Cls',
+        Delete: 'Cls',
+        Backspace: 'Backspace'
+      }
+      const value = keyMap[event.key] ?? event.key
+
+      if (/^[0-9+\-*/.]$/.test(value) || value === '=' || value === 'Cls' || value === 'Backspace') {
+        event.preventDefault()
+
+        if (value === 'Backspace') {
+          setQuestion(prev => prev.slice(0, -1))
+          return
+        }
+
+        handleInput(value)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [handleInput])
 
   return (
     <div className="frame">
